@@ -1,0 +1,182 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLCIL | Asset Inventory</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="dashboard-page">
+
+<nav class="navbar dashboard-navbar">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'dashboard' %}">
+            <span class="brand-logo-small">N</span>
+            NLC INDIA LIMITED
+        </a>
+        <a href="{% url 'logout' %}" class="btn btn-outline-light btn-sm">Logout</a>
+    </div>
+</nav>
+
+<main class="container-fluid dashboard-container">
+
+    <div class="dashboard-heading">
+        <div>
+            <p class="section-label">NLCIL • IT DEPARTMENT</p>
+            <h1>IT Asset Inventory</h1>
+            <p>View, search and manage registered IT assets.</p>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                Dashboard
+            </a>
+
+            {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
+            <a href="{% url 'asset_create' %}" class="btn btn-primary">
+                + Add New Asset
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-info">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <section class="dashboard-section">
+
+        <form method="GET" class="row g-3 mb-4">
+
+            <div class="col-12 col-md-5">
+                <label class="form-label">Search Assets</label>
+                <input
+                    type="text"
+                    name="search"
+                    class="form-control"
+                    placeholder="Search by asset tag or name"
+                    value="{{ search }}"
+                >
+            </div>
+
+            <div class="col-12 col-md-3">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for value, label in categories %}
+                    <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for value, label in statuses %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    Search
+                </button>
+                <a href="{% url 'asset_list' %}" class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+
+        </form>
+
+        <div class="table-responsive">
+            <table class="table dashboard-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Asset Tag</th>
+                        <th>Asset Name</th>
+                        <th>Category</th>
+                        <th>Brand</th>
+                        <th>Assigned To</th>
+                        <th>Status</th>
+                        <th>Location</th>
+                        {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
+                        <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for asset in assets %}
+                    <tr>
+                        <td>{{ asset.asset_tag }}</td>
+                        <td>{{ asset.asset_name }}</td>
+                        <td>{{ asset.get_category_display }}</td>
+                        <td>{{ asset.brand|default:"—" }}</td>
+                        <td>
+                            {% if asset.assigned_to %}
+                                {{ asset.assigned_to.username }}
+                            {% else %}
+                                Unassigned
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge">
+                                {{ asset.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ asset.location|default:"—" }}</td>
+
+                        {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'asset_edit' asset.pk %}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{% url 'asset_delete' asset.pk %}"
+                                      onsubmit="return confirm('Are you sure you want to delete this asset?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4">
+                            No assets found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <footer class="dashboard-footer">
+        © 2026 NLC India Limited | IT Asset Management System
+    </footer>
+
+</main>
+
+</body>
+</html>
