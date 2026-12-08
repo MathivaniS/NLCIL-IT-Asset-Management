@@ -1,0 +1,23 @@
+databases:
+  - name: nlcil-itam-db
+    databaseName: nlcil_itam
+    user: nlcil_itam
+    plan: free
+
+services:
+  - type: web
+    name: nlcil-itam
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /accounts/login/
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nlcil-itam-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
