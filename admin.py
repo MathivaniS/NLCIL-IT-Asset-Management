@@ -1,53 +1,53 @@
 
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
-from .models import EmployeeRemark, User
+from .models import Asset, Maintenance
 
 
-@admin.register(User)
-class CustomUserAdmin(UserAdmin):
+@admin.register(Asset)
+class AssetAdmin(admin.ModelAdmin):
 
     list_display = (
-        'username',
-        'email',
-        'employee_id',
-        'role',
-        'department',
-        'is_active',
+        'asset_tag',
+        'asset_name',
+        'category',
+        'brand',
+        'status',
+        'assigned_to',
+        'location',
     )
 
     list_filter = (
-        'role',
-        'department',
-        'is_active',
+        'category',
+        'status',
+        'location',
     )
 
     search_fields = (
-        'username',
-        'email',
-        'employee_id',
-        'department',
+        'asset_tag',
+        'asset_name',
+        'brand',
+        'serial_number',
     )
 
-    fieldsets = UserAdmin.fieldsets + (
-        ('Employee Information', {
-            'fields': (
-                'role',
-                'employee_id',
-                'department',
-                'designation',
-                'phone',
-            )
-        }),
+    list_per_page = 20
+
+
+@admin.register(Maintenance)
+class MaintenanceAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'asset',
+        'service_date',
+        'service_cost',
+        'status',
     )
 
+    list_filter = (
+        'status',
+        'service_date',
+    )
 
-@admin.register(EmployeeRemark)
-class EmployeeRemarkAdmin(admin.ModelAdmin):
-    list_display = ('employee', 'created_at', 'short_message')
-    search_fields = ('employee__username', 'employee__employee_id', 'message')
-    readonly_fields = ('employee', 'message', 'created_at')
-
-    @admin.display(description='Remark')
-    def short_message(self, obj):
-        return obj.message[:80]
+    search_fields = (
+        'asset__asset_tag',
+        'issue_description',
+    )

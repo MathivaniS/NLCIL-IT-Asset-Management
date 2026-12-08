@@ -1,108 +1,81 @@
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
-from .models import EmployeeRemark, User
+from .models import Asset, Maintenance
+from accounts.models import User
 
 
-class EmployeeRegistrationForm(UserCreationForm):
+class AssetForm(forms.ModelForm):
 
     class Meta:
-        model = User
+        model = Asset
 
         fields = [
-            'username',
-            'email',
-            'employee_id',
-            'role',
-            'department',
-            'designation',
-            'phone',
+            'asset_tag',
+            'asset_name',
+            'category',
+            'brand',
+            'model_number',
+            'serial_number',
+            'purchase_date',
+            'purchase_cost',
+            'location',
+            'status',
+            'assigned_to',
+            'description',
         ]
 
         widgets = {
-            'username': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Enter username'
-            }),
-            'email': forms.EmailInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Enter email address'
-            }),
-            'employee_id': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Enter employee ID'
-            }),
-            'role': forms.Select(attrs={
+            'purchase_date': forms.DateInput(attrs={
+                'type': 'date',
                 'class': 'form-control'
             }),
-            'department': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Enter department'
+            'description': forms.Textarea(attrs={
+                'rows': 3,
+                'class': 'form-control'
             }),
-            'designation': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Enter designation'
-            }),
-            'phone': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Enter phone number'
-            }),
-        }
-
-
-class EmployeeSignupForm(UserCreationForm):
-    class Meta:
-        model = User
-        fields = [
-            'username',
-            'first_name',
-            'last_name',
-            'email',
-            'employee_id',
-            'phone',
-            'department',
-            'designation',
-        ]
-        widgets = {
-            'username': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'username'}),
-            'first_name': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'given-name'}),
-            'last_name': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'family-name'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'autocomplete': 'email'}),
-            'employee_id': forms.TextInput(attrs={'class': 'form-control'}),
-            'phone': forms.TelInput(attrs={'class': 'form-control', 'autocomplete': 'tel'}),
-            'department': forms.TextInput(attrs={'class': 'form-control'}),
-            'designation': forms.TextInput(attrs={'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ('first_name', 'last_name', 'email', 'employee_id', 'phone'):
-            self.fields[name].required = True
-        for name in ('password1', 'password2'):
-            self.fields[name].widget.attrs.update({
-                'class': 'form-control',
-                'autocomplete': 'new-password',
-            })
+        self.fields['assigned_to'].queryset = User.objects.filter(
+            role='EMPLOYEE', is_active=True
+        ).order_by('last_name', 'first_name', 'username')
+        for field in self.fields.values():
+            css_class = 'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
+            field.widget.attrs['class'] = css_class
 
-    def save(self, commit=True):
-        user = super().save(commit=False)
-        user.role = 'EMPLOYEE'
-        user.is_staff = False
-        user.is_superuser = False
-        if commit:
-            user.save()
-        return user
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('status') == 'ALLOCATED' and not cleaned_data.get('assigned_to'):
+            self.add_error('assigned_to', 'Select the employee who has this allocated asset.')
+        return cleaned_data
 
 
-class EmployeeRemarkForm(forms.ModelForm):
+class MaintenanceForm(forms.ModelForm):
+
     class Meta:
-        model = EmployeeRemark
-        fields = ['message']
+        model = Maintenance
+
+        fields = [
+            'asset',
+            'issue_description',
+            'service_date',
+            'service_cost',
+            'status',
+            'remarks',
+        ]
+
         widgets = {
-            'message': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 4,
-                'maxlength': 2000,
-                'placeholder': 'Share a suggestion, comment, or concern...',
+            'service_date': forms.DateInput(attrs={
+                'type': 'date',
+                'class': 'form-control'
+            }),
+            'issue_description': forms.Textarea(attrs={
+                'rows': 3,
+                'class': 'form-control'
+            }),
+            'remarks': forms.Textarea(attrs={
+                'rows': 3,
+                'class': 'form-control'
             }),
         }

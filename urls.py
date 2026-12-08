@@ -3,15 +3,25 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('login/', views.login_view, name='login'),
-    path('signup/', views.employee_signup, name='employee_signup'),
-    path('remarks/', views.submit_remark, name='submit_remark'),
+    path('dashboard/', views.dashboard, name='dashboard'),
 
-    path('logout/', views.logout_view, name='logout'),
+    path('list/', views.asset_list, name='asset_list'),
+
+    path('add/', views.asset_create, name='asset_create'),
+
+    path('edit/<int:pk>/', views.asset_edit, name='asset_edit'),
+
+    path('delete/<int:pk>/', views.asset_delete, name='asset_delete'),
 
     path(
-        'register/',
-        views.register_employee,
-        name='register_employee'
+        'maintenance/',
+        views.maintenance_list,
+        name='maintenance_list'
+    ),
+
+    path(
+        'maintenance/add/',
+        views.maintenance_create,
+        name='maintenance_create'
     ),
 ]
