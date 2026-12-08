@@ -1,0 +1,383 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLCIL | Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=5">
+</head>
+<body class="dashboard-page">
+
+    <nav class="navbar navbar-expand-lg dashboard-navbar">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'dashboard' %}">
+                <span class="brand-logo-small">N</span>
+                NLC INDIA LIMITED
+            </a>
+
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <span class="text-white">
+                    Welcome, {{ request.user.username }}
+                </span>
+                <a href="{% url 'logout' %}" class="btn btn-outline-light btn-sm">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container-fluid dashboard-container">
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}" role="alert">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="dashboard-heading">
+            <div>
+                <p class="section-label">NLCIL • IT DEPARTMENT</p>
+                <h1>Asset Management Dashboard</h1>
+                <p>Monitor and manage your IT assets efficiently.</p>
+            </div>
+            <div class="user-role">
+                {{ request.user.get_role_display }}
+            </div>
+        </div>
+
+        {% if request.user.role != 'ADMIN' and not request.user.is_superuser %}
+        <section class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <h2>My employee details</h2>
+                    <p>Your account information</p>
+                </div>
+            </div>
+            <div class="profile-grid">
+                <div class="profile-item"><span>Name</span><strong>{{ request.user.get_full_name|default:request.user.username }}</strong></div>
+                <div class="profile-item"><span>Email</span><strong>{{ request.user.email|default:'Not provided' }}</strong></div>
+                <div class="profile-item"><span>Employee ID</span><strong>{{ request.user.employee_id|default:'Not provided' }}</strong></div>
+                <div class="profile-item"><span>Mobile number</span><strong>{{ request.user.phone|default:'Not provided' }}</strong></div>
+                <div class="profile-item"><span>Department</span><strong>{{ request.user.department|default:'Not provided' }}</strong></div>
+                <div class="profile-item"><span>Designation</span><strong>{{ request.user.designation|default:'Not provided' }}</strong></div>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="row g-4 mb-4">
+
+            <div class="col-12 col-sm-6 col-xl">
+                {% if admin_view %}<a class="stat-link" href="#all-assets">{% endif %}
+                <div class="stat-card">
+                    <p>Total Assets</p>
+                    <h2>{{ total_assets }}</h2>
+                    <span>{% if admin_view %}All registered assets{% else %}Assets allocated to you{% endif %}</span>
+                </div>
+                {% if admin_view %}</a>{% endif %}
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl">
+                {% if admin_view %}<a class="stat-link" href="#available-assets">{% endif %}
+                <div class="stat-card">
+                    <p>Available</p>
+                    <h2>{{ available_assets }}</h2>
+                    <span>Ready for allocation</span>
+                </div>
+                {% if admin_view %}</a>{% endif %}
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl">
+                {% if admin_view %}<a class="stat-link" href="#allocated-assets">{% endif %}
+                <div class="stat-card">
+                    <p>Allocated</p>
+                    <h2>{{ allocated_assets }}</h2>
+                    <span>{% if admin_view %}Assigned to employees{% else %}Allocated to you{% endif %}</span>
+                </div>
+                {% if admin_view %}</a>{% endif %}
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl">
+                {% if admin_view %}<a class="stat-link" href="#maintenance-assets">{% endif %}
+                <div class="stat-card">
+                    <p>Maintenance</p>
+                    <h2>{{ maintenance_assets }}</h2>
+                    <span>Under maintenance</span>
+                </div>
+                {% if admin_view %}</a>{% endif %}
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl">
+                {% if admin_view %}<a class="stat-link" href="#retired-assets">{% endif %}
+                <div class="stat-card">
+                    <p>Retired</p>
+                    <h2>{{ retired_assets }}</h2>
+                    <span>{% if admin_view %}Retired asset IDs{% else %}Retired from your allocation{% endif %}</span>
+                </div>
+                {% if admin_view %}</a>{% endif %}
+            </div>
+
+        </section>
+
+        {% if admin_view %}
+        <section class="row g-4 mb-4 admin-charts" aria-label="Asset analytics">
+            <div class="col-12 col-xl-6">
+                <div class="dashboard-section chart-card h-100">
+                    <div class="section-heading">
+                        <div><h2>Asset status mix</h2><p>Available, allocated, and in-maintenance assets</p></div>
+                    </div>
+                    <canvas id="asset-status-pie" class="chart-canvas pie-canvas" role="img" aria-label="Pie chart of available, allocated, and maintenance asset counts"></canvas>
+                    <div id="asset-status-legend" class="chart-legend" aria-live="polite"></div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-6">
+                <div class="dashboard-section chart-card h-100">
+                    <div class="section-heading">
+                        <div><h2>Assets by status</h2><p>Counts for each inventory status</p></div>
+                    </div>
+                    <canvas id="asset-status-bars" class="chart-canvas" role="img" aria-label="Bar chart of asset counts by status"></canvas>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="dashboard-section chart-card">
+                    <div class="section-heading">
+                        <div><h2>Most allocated categories</h2><p>Categories with the highest number of allocated assets; this shows allocation counts, not usage frequency.</p></div>
+                    </div>
+                    <canvas id="allocated-category-bars" class="chart-canvas category-canvas" role="img" aria-label="Bar chart of allocated assets by category"></canvas>
+                    <div id="category-chart-empty" class="chart-empty" hidden>No allocated assets to chart yet.</div>
+                </div>
+            </div>
+        </section>
+        {{ status_chart_data|json_script:"asset-status-data" }}
+        {{ allocation_category_data|json_script:"allocated-category-data" }}
+        <script>
+            (() => {
+                const statusData = JSON.parse(document.getElementById('asset-status-data').textContent);
+                const categoryData = JSON.parse(document.getElementById('allocated-category-data').textContent);
+                const colors = ['#26a269', '#3478c8', '#e5a52b', '#a866c7', '#df6b55', '#607d8b'];
+
+                function setupCanvas(canvas) {
+                    const box = canvas.getBoundingClientRect();
+                    const ratio = window.devicePixelRatio || 1;
+                    canvas.width = Math.max(1, box.width * ratio);
+                    canvas.height = Math.max(1, box.height * ratio);
+                    const ctx = canvas.getContext('2d');
+                    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+                    ctx.clearRect(0, 0, box.width, box.height);
+                    return { ctx, width: box.width, height: box.height };
+                }
+
+                function drawPie() {
+                    const canvas = document.getElementById('asset-status-pie');
+                    const { ctx, width, height } = setupCanvas(canvas);
+                    const total = statusData.reduce((sum, item) => sum + item.value, 0);
+                    const radius = Math.min(width, height) * 0.38;
+                    const cx = width / 2;
+                    const cy = height / 2;
+                    if (!total) {
+                        ctx.fillStyle = '#77869a';
+                        ctx.font = '14px Segoe UI, Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('No asset data yet', cx, cy);
+                    } else {
+                        let angle = -Math.PI / 2;
+                        statusData.forEach((item) => {
+                            const next = angle + (item.value / total) * Math.PI * 2;
+                            ctx.beginPath();
+                            ctx.moveTo(cx, cy);
+                            ctx.arc(cx, cy, radius, angle, next);
+                            ctx.closePath();
+                            ctx.fillStyle = item.color;
+                            ctx.fill();
+                            angle = next;
+                        });
+                    }
+                    const legend = document.getElementById('asset-status-legend');
+                    legend.replaceChildren();
+                    statusData.forEach((item) => {
+                        const entry = document.createElement('span');
+                        entry.className = 'chart-legend-item';
+                        const swatch = document.createElement('i');
+                        swatch.style.backgroundColor = item.color;
+                        const label = document.createElement('span');
+                        label.textContent = `${item.label}: ${item.value}`;
+                        entry.append(swatch, label);
+                        legend.append(entry);
+                    });
+                }
+
+                function drawBars(canvasId, data) {
+                    const canvas = document.getElementById(canvasId);
+                    const { ctx, width, height } = setupCanvas(canvas);
+                    const left = 42;
+                    const right = 12;
+                    const top = 16;
+                    const bottom = 48;
+                    const graphHeight = height - top - bottom;
+                    const graphWidth = width - left - right;
+                    const max = Math.max(1, ...data.map((item) => item.value));
+                    ctx.font = '12px Segoe UI, Arial';
+                    ctx.textAlign = 'right';
+                    for (let tick = 0; tick <= 4; tick += 1) {
+                        const y = top + graphHeight - (graphHeight * tick / 4);
+                        const value = Math.round(max * tick / 4);
+                        ctx.strokeStyle = '#e3e9f0';
+                        ctx.beginPath();
+                        ctx.moveTo(left, y);
+                        ctx.lineTo(width - right, y);
+                        ctx.stroke();
+                        ctx.fillStyle = '#77869a';
+                        ctx.fillText(String(value), left - 8, y + 4);
+                    }
+                    if (!data.length) {
+                        ctx.fillStyle = '#77869a';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('No allocated assets to chart yet', width / 2, height / 2);
+                        return;
+                    }
+                    const slot = graphWidth / data.length;
+                    const barWidth = Math.min(54, slot * 0.56);
+                    data.forEach((item, index) => {
+                        const barHeight = item.value / max * graphHeight;
+                        const x = left + slot * index + (slot - barWidth) / 2;
+                        const y = top + graphHeight - barHeight;
+                        ctx.fillStyle = colors[index % colors.length];
+                        ctx.fillRect(x, y, barWidth, barHeight);
+                        ctx.fillStyle = '#25364a';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(String(item.value), x + barWidth / 2, Math.max(12, y - 6));
+                        const label = item.label.length > 13 ? `${item.label.slice(0, 12)}…` : item.label;
+                        ctx.fillStyle = '#77869a';
+                        ctx.fillText(label, x + barWidth / 2, height - 17);
+                    });
+                }
+
+                function renderCharts() {
+                    drawPie();
+                    drawBars('asset-status-bars', [
+                        ...statusData,
+                        { label: 'Retired', value: {{ retired_assets }}, color: '#a866c7' },
+                    ]);
+                    drawBars('allocated-category-bars', categoryData);
+                    document.getElementById('category-chart-empty').hidden = categoryData.length > 0;
+                }
+                renderCharts();
+                window.addEventListener('resize', renderCharts);
+            })();
+        </script>
+        {% endif %}
+
+        {% if request.user.role != 'ADMIN' and not request.user.is_superuser %}
+        <section class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Share a remark</h2>
+                    <p>Send us a suggestion, comment, or concern</p>
+                </div>
+            </div>
+            <form method="post" action="{% url 'submit_remark' %}" class="remark-form">
+                {% csrf_token %}
+                <label class="form-label" for="id_message">Your remark</label>
+                {{ remark_form.message }}
+                {% for error in remark_form.message.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                <button type="submit" class="btn btn-primary mt-3">Submit remark</button>
+            </form>
+            {% if recent_remarks %}
+            <div class="mt-4">
+                <h3 class="h6">Your recent remarks</h3>
+                {% for remark in recent_remarks %}
+                <div class="remark-item">
+                    <time>{{ remark.created_at|date:'M j, Y · g:i A' }}</time>
+                    <p class="mb-0">{{ remark.message|linebreaksbr }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
+        <section class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Administration</h2>
+                    <p>Manage employees and IT assets</p>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <a href="{% url 'asset_create' %}" class="action-card">
+                        <h3>+ Add New Asset</h3>
+                        <p>Register a new IT asset</p>
+                    </a>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <a href="{% url 'register_employee' %}" class="action-card">
+                        <h3>+ Add Employee</h3>
+                        <p>Create an employee account</p>
+                    </a>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <a href="{% url 'maintenance_create' %}" class="action-card">
+                        <h3>+ Add Maintenance</h3>
+                        <p>Record an asset repair</p>
+                    </a>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        {% if admin_view %}
+        <section id="all-assets" class="dashboard-section inventory-section">
+            <div class="section-heading"><div><h2>Complete asset inventory</h2><p>{{ total_assets }} assets across all statuses</p></div><a href="{% url 'asset_list' %}" class="btn btn-primary">Manage all assets</a></div>
+        </section>
+
+        <section id="available-assets" class="dashboard-section inventory-section">
+            <div class="section-heading"><div><h2>Available assets <span class="inventory-count">{{ available_assets }}</span></h2><p>Ready to be allocated</p></div></div>
+            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Asset ID / Tag</th><th>Name</th><th>Category</th><th>Location</th></tr></thead><tbody>
+                {% for asset in available_asset_list %}<tr><td>{{ asset.pk }} / {{ asset.asset_tag }}</td><td>{{ asset.asset_name }}</td><td>{{ asset.get_category_display }}</td><td>{{ asset.location|default:'Not specified' }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center py-4">No available assets.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+
+        <section id="allocated-assets" class="dashboard-section inventory-section">
+            <div class="section-heading"><div><h2>Allocated assets <span class="inventory-count">{{ allocated_assets }}</span></h2><p>Employee assigned to each asset</p></div></div>
+            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Asset ID / Tag</th><th>Name</th><th>Employee</th><th>Employee ID</th><th>Department</th></tr></thead><tbody>
+                {% for asset in allocated_asset_list %}<tr><td>{{ asset.pk }} / {{ asset.asset_tag }}</td><td>{{ asset.asset_name }}</td><td>{% if asset.assigned_to %}{{ asset.assigned_to.get_full_name|default:asset.assigned_to.username }}{% else %}<span class="text-danger">No employee assigned</span>{% endif %}</td><td>{{ asset.assigned_to.employee_id|default:'—' }}</td><td>{{ asset.assigned_to.department|default:'—' }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center py-4">No allocated assets.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+
+        <section id="maintenance-assets" class="dashboard-section inventory-section">
+            <div class="section-heading"><div><h2>Assets in maintenance <span class="inventory-count">{{ maintenance_assets }}</span></h2><p>Assets currently marked for maintenance</p></div><a href="{% url 'maintenance_list' %}" class="btn btn-outline-primary">Maintenance records</a></div>
+            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Asset ID / Tag</th><th>Name</th><th>Issue</th><th>Record status</th><th>Service date</th></tr></thead><tbody>
+                {% for asset in maintenance_asset_list %}<tr><td>{{ asset.pk }} / {{ asset.asset_tag }}</td><td>{{ asset.asset_name }}</td><td>{% with record=asset.active_maintenance_records.0 %}{% if record %}{{ record.issue_description }}{% else %}No open maintenance record{% endif %}</td><td>{% if record %}{{ record.get_status_display }}{% else %}Not recorded{% endif %}</td><td>{% if record %}{{ record.service_date|date:'M j, Y' }}{% else %}—{% endif %}{% endwith %}</td></tr>{% empty %}<tr><td colspan="5" class="text-center py-4">No assets in maintenance.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+
+        <section id="retired-assets" class="dashboard-section inventory-section">
+            <div class="section-heading"><div><h2>Retired assets <span class="inventory-count">{{ retired_assets }}</span></h2><p>Retired asset IDs and tags</p></div></div>
+            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Asset ID / Tag</th><th>Name</th><th>Category</th><th>Serial number</th><th>Location</th></tr></thead><tbody>
+                {% for asset in retired_asset_list %}<tr><td>{{ asset.pk }} / {{ asset.asset_tag }}</td><td>{{ asset.asset_name }}</td><td>{{ asset.get_category_display }}</td><td>{{ asset.serial_number|default:'—' }}</td><td>{{ asset.location|default:'Not specified' }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center py-4">No retired assets.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+        {% else %}
+        <section class="dashboard-section inventory-section">
+            <div class="section-heading"><div><h2>My allocated assets <span class="inventory-count">{{ allocated_assets }}</span></h2><p>Only assets assigned to your employee account are shown here.</p></div><a href="{% url 'asset_list' %}" class="btn btn-primary">View my assets</a></div>
+            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Asset ID / Tag</th><th>Name</th><th>Category</th><th>Status</th><th>Location</th></tr></thead><tbody>
+                {% for asset in my_assets %}<tr><td>{{ asset.pk }} / {{ asset.asset_tag }}</td><td>{{ asset.asset_name }}</td><td>{{ asset.get_category_display }}</td><td><span class="status-badge">{{ asset.get_status_display }}</span></td><td>{{ asset.location|default:'Not specified' }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center py-4">No assets are allocated to your account yet.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+        {% endif %}
+
+        <footer class="dashboard-footer">
+            © 2026 NLC India Limited | IT Asset Management System
+        </footer>
+
+    </main>
+
+</body>
+</html>

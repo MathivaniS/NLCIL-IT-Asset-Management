@@ -1,0 +1,86 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLCIL | Add Maintenance Record</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="dashboard-page">
+
+    <nav class="navbar dashboard-navbar">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'dashboard' %}">
+                <span class="brand-logo-small">N</span>
+                NLC INDIA LIMITED
+            </a>
+            <a href="{% url 'logout' %}" class="btn btn-outline-light btn-sm">
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <main class="container dashboard-container">
+
+        <div class="dashboard-heading">
+            <div>
+                <p class="section-label">NLCIL • IT DEPARTMENT</p>
+                <h1>Add Maintenance Record</h1>
+                <p>Record repair and service information for an IT asset.</p>
+            </div>
+        </div>
+
+        <section class="dashboard-section form-section">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+                    {% for field in form %}
+                        <div class="col-12 col-md-6">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        Save Maintenance Record
+                    </button>
+
+                    <a href="{% url 'maintenance_list' %}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </section>
+
+        <footer class="dashboard-footer">
+            © 2026 NLC India Limited | IT Asset Management System
+        </footer>
+
+    </main>
+
+</body>
+</html>
