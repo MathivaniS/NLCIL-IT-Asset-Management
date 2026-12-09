@@ -11,6 +11,12 @@ urlpatterns = [
 
     path('edit/<int:pk>/', views.asset_edit, name='asset_edit'),
 
+    path(
+        'history/<int:pk>/',
+        views.asset_allocation_history,
+        name='asset_allocation_history'
+    ),
+
     path('delete/<int:pk>/', views.asset_delete, name='asset_delete'),
 
     path(

@@ -127,6 +127,10 @@
                         <td>
                             {% if asset.assigned_to %}
                                 {{ asset.assigned_to.username }}
+                            {% elif asset.active_allocations %}
+                                {% with current_allocation=asset.active_allocations.0 %}
+                                    {{ current_allocation.employee_name|default:current_allocation.department|default:"Department allocation" }}
+                                {% endwith %}
                             {% else %}
                                 Unassigned
                             {% endif %}
@@ -141,6 +145,11 @@
                         {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
                         <td>
                             <div class="d-flex gap-2">
+                                <a href="{% url 'asset_allocation_history' asset.pk %}"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    History
+                                </a>
+
                                 <a href="{% url 'asset_edit' asset.pk %}"
                                    class="btn btn-sm btn-outline-primary">
                                     Edit

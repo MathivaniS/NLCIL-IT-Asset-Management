@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.db.models import Count, Prefetch
 
-from .models import Asset, Maintenance
+from .models import Asset, AssetAllocation, Maintenance
 from .forms import AssetForm, MaintenanceForm
 from accounts.forms import EmployeeRemarkForm
 from accounts.models import User
@@ -92,7 +92,15 @@ def dashboard(request):
 @login_required
 def asset_list(request):
 
-    assets = Asset.objects.all().order_by('-created_at')
+    assets = Asset.objects.prefetch_related(
+        Prefetch(
+            'allocation_history',
+            queryset=AssetAllocation.objects.filter(
+                return_date__isnull=True
+            ).order_by('-allocation_date', '-pk'),
+            to_attr='active_allocations',
+        )
+    ).order_by('-created_at')
 
     if not is_admin(request.user):
         assets = assets.filter(assigned_to=request.user)
@@ -170,13 +178,32 @@ def asset_edit(request, pk):
 
 @login_required
 @user_passes_test(is_admin)
+def asset_allocation_history(request, pk):
+    asset = get_object_or_404(Asset, pk=pk)
+    allocations = asset.allocation_history.select_related('employee').all()
+    current_allocation = allocations.filter(return_date__isnull=True).first()
+    return render(request, 'assets/allocation_history.html', {
+        'asset': asset,
+        'allocations': allocations,
+        'current_allocation': current_allocation,
+    })
+
+
+@login_required
+@user_passes_test(is_admin)
 def asset_delete(request, pk):
 
     asset = get_object_or_404(Asset, pk=pk)
 
     if request.method == 'POST':
-        asset.delete()
-        messages.success(request, 'Asset deleted successfully!')
+        if asset.allocation_history.exists():
+            messages.error(
+                request,
+                'This asset has allocation history and cannot be deleted. Mark it as retired instead.',
+            )
+        else:
+            asset.delete()
+            messages.success(request, 'Asset deleted successfully!')
 
     return redirect('asset_list')
 
