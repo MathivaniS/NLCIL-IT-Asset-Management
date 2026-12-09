@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Allocation history | {{ asset.asset_tag }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; color: #20252b; }
+        .wrap { max-width: 1100px; margin: auto; }
+        a { color: #0d6efd; }
+        .asset { padding: 1rem; background: #f3f6fa; border-radius: 8px; margin: 1rem 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { text-align: left; padding: .75rem; border-bottom: 1px solid #d9dee5; }
+        th { background: #f3f6fa; }
+        .current { color: #167346; font-weight: bold; }
+        @media (max-width: 700px) {
+            body { margin: 1rem; }
+            .table-wrap { overflow-x: auto; }
+            table { min-width: 700px; }
+        }
+    </style>
+</head>
+<body>
+<main class="wrap">
+    <p><a href="{% url 'asset_list' %}">← Back to assets</a></p>
+    <h1>Allocation history</h1>
+    <section class="asset">
+        <strong>{{ asset.asset_tag }} — {{ asset.asset_name }}</strong><br>
+        Current status: {{ asset.get_status_display }}<br>
+        Current allocation:
+        {% if current_allocation %}
+            {{ current_allocation.employee_name|default:"Department allocation" }}
+            {% if current_allocation.department %}({{ current_allocation.department }}){% endif %}
+        {% elif asset.assigned_to %}
+            {{ asset.assigned_to.get_full_name|default:asset.assigned_to.username }}
+            <small>(current assignment predates allocation history)</small>
+        {% else %}
+            —
+        {% endif %}
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Employee ID</th>
+                    <th>Department</th>
+                    <th>Allocation date</th>
+                    <th>Return date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for allocation in allocations %}
+                <tr>
+                    <td>{{ allocation.employee_name|default:"Department allocation" }}</td>
+                    <td>{{ allocation.employee_identifier|default:"—" }}</td>
+                    <td>{{ allocation.department|default:"—" }}</td>
+                    <td>{{ allocation.allocation_date|date:"Y-m-d H:i" }}</td>
+                    <td>{{ allocation.return_date|date:"Y-m-d H:i"|default:"—" }}</td>
+                    <td>
+                        {% if allocation.return_date %}
+                            Returned
+                        {% else %}
+                            <span class="current">Current allocation</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">No allocation history has been recorded for this asset yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
